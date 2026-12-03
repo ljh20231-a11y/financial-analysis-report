@@ -1,0 +1,134 @@
+<title>{회사명} 재무분석 리포트</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700;900&display=swap">
+<style>/* assets/report.css 전체를 여기에 넣는다 */</style>
+
+<main id="report"><div class="wrap">
+
+<div class="cover">
+  <div class="band"><span>기업재무분석 리포트 · {기준}재무제표 기준</span><span>{시장} {종목코드}</span></div>
+  <h1>{회사명}<span class="sub">기업재무분석 보고서 · {기준}재무제표 기준</span></h1>
+  <p class="lead">{리포트 전체 결론 한 문장}</p>
+  <div class="meta">{작성일}<br>{업종} · 자료 기준일 {날짜}</div>
+  <div class="coverinfo">
+    <div><div class="unit"><b>Key Data</b><span>(단위: 억원)</span></div>
+      <table class="keydata"><tr><td>종가 ({기준일})</td><td>{n}원</td></tr> … 8행 …</table></div>
+    <div><div class="unit"><b>Contents</b></div>
+      <nav class="toc"><a href="#ch1"><b>I. 기업개요</b><span>1-1 ~ 1-6</span></a><a href="#ch2"><b>II. 재무분석</b><span>2-1 ~ 2-4</span></a><a href="#ch3"><b>III. 주요이슈</b><span>3-1 ~ 3-4</span></a><a href="#sources"><b>출처</b><span>공시·기사 목록</span></a></nav>
+      <p class="note">재무 수치는 DART 사업보고서 {기준}재무제표 원문 기준이다. …</p></div>
+  </div>
+</div>
+
+<div class="keys"><h2>3분 요약</h2><ol>
+  <li><b>{판단 1}</b> {근거}</li><li><b>{판단 2}</b> {근거}</li>
+  <li><b>점검할 것은 세 가지다.</b> 자세한 내용은 Chapter 2 끝의 '주요 점검 사항'에 정리했다.
+    <ul><li>{점검 1}</li><li>{점검 2}</li><li>{점검 3}</li></ul></li>  <!-- 1) 2) 3)으로 표시된다 -->
+</ol></div>
+
+<section class="ch" id="ch1">
+  <div class="ch-head"><h2><span class="no">Chapter 1</span>기업개요</h2></div>
+  <div class="sec"><h3>1-1. 회사 기본정보</h3></div>
+  <p class="lead">{핵심 문장}</p>
+  <div class="pair">
+    <div class="scroll"><table class="kv"><tr><td>회사명</td><td>…</td></tr>…</table>
+      <div class="note">(Source: …)<sup><a href="#f2">2</a></sup></div></div>
+    <div><div class="term"><b>용어 · {용어}</b><br>{쉬운 풀이}</div></div>
+  </div>
+  <!-- 1-1 맨 아래: 주가 추이 -->
+  <div class="pair" style="margin-top:22px">
+    <div><div class="unit"><b>최근 3년 주가 추이 (주간 종가)</b><span>(단위: 원, {시작일} ~ {기준일})</span></div>
+      <div class="cpx"><canvas id="cPx"></canvas></div><p class="note">(Source: 네이버증권 주간 시세)<sup>…</sup></p></div>
+    <div class="side"><h4>주가 흐름</h4><p><span class="tag">공시</span>…</p><p><span class="tag">계산</span>…</p></div>
+  </div>
+
+  <!-- 1-2 사업구조: 3단 도식. 카드 위치는 내용 수에 맞게 조정 -->
+  <div class="sec"><h3>1-2. 사업구조</h3></div>
+  <p class="lead">{원재료 → 생산 → 판매를 두 문장으로}</p>
+  <div class="bm"><svg viewBox="0 0 1000 570" role="img" aria-label="{회사명} 사업구조">
+    <defs>
+      <marker id="bmArw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e8742a"/></marker>
+      <!-- 아이콘(48×48). <use> 안에는 CSS가 닿지 않으므로 색은 속성으로 직접 넣는다 -->
+      <g id="iGrain"><path d="M24,46 V8" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round"/><g fill="#e0a800"><ellipse cx="18" cy="15" rx="4" ry="7" transform="rotate(-30 18 15)"/><ellipse cx="30" cy="15" rx="4" ry="7" transform="rotate(30 30 15)"/><ellipse cx="18" cy="27" rx="4" ry="7" transform="rotate(-30 18 27)"/><ellipse cx="30" cy="27" rx="4" ry="7" transform="rotate(30 30 27)"/><ellipse cx="24" cy="6" rx="3.5" ry="6"/></g></g>
+      <g id="iShip"><path fill="#2f6fc0" d="M3,29 H45 L39,42 H9 Z"/><rect fill="#e8742a" x="9" y="19" width="9" height="10"/><rect fill="#9a9a9a" x="19" y="19" width="9" height="10"/><rect fill="#2f6fc0" x="29" y="19" width="9" height="10"/><rect fill="#9a9a9a" x="35" y="10" width="5" height="9"/><path fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" d="M2,46 q5,-3 10,0 t10,0 t10,0 t10,0"/></g>
+      <g id="iHold"><rect fill="none" stroke="#111" stroke-width="1.8" x="11" y="7" width="26" height="37"/><g fill="#9a9a9a"><rect x="15" y="12" width="5" height="5"/><rect x="28" y="12" width="5" height="5"/><rect x="15" y="21" width="5" height="5"/><rect x="28" y="21" width="5" height="5"/><rect x="15" y="30" width="5" height="5"/><rect x="28" y="30" width="5" height="5"/></g><rect fill="#e8742a" x="21" y="35" width="6" height="9"/><path fill="none" stroke="#111" stroke-width="1.8" d="M5,44 H43"/></g>
+      <g id="iFac"><path fill="#fde3cf" d="M4,58 V30 L17,38 V30 L30,38 V30 L43,38 V14 H54 V58 Z"/><path fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" d="M4,58 V30 L17,38 V30 L30,38 V30 L43,38 V14 H54 V58 Z M2,58 H62"/><circle fill="#9a9a9a" cx="50" cy="8" r="3"/><circle fill="#9a9a9a" cx="56" cy="4" r="2.2"/><rect fill="#e8742a" x="10" y="44" width="7" height="7"/><rect fill="#e8742a" x="23" y="44" width="7" height="7"/><rect fill="#e8742a" x="36" y="44" width="7" height="7"/></g>
+      <g id="iLab"><path fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" d="M8,2 H16 M10,2 V9 L3,21 H21 L14,9 V2"/><path fill="#2f6fc0" d="M5.5,17 H18.5 L21,21 H3 Z"/></g>
+      <g id="iPig"><ellipse fill="#f4b3c2" cx="22" cy="27" rx="16" ry="11"/><circle fill="#f4b3c2" cx="36" cy="23" r="8"/><path fill="#f4b3c2" d="M31,16 L34,9 L38,16 Z"/><ellipse fill="#e0889d" cx="43" cy="25" rx="3" ry="2.6"/><circle fill="#222" cx="38" cy="21" r="1.3"/><g fill="#e0889d"><rect x="11" y="35" width="4" height="8"/><rect x="18" y="36" width="4" height="7"/><rect x="26" y="36" width="4" height="7"/><rect x="32" y="34" width="4" height="9"/></g></g>
+      <g id="iBarn"><path fill="#f3c9c4" stroke="#111" stroke-width="1.8" stroke-linejoin="round" d="M6,20 L24,6 L42,20 V44 H6 Z"/><rect fill="#fff" x="17" y="27" width="14" height="17"/><path fill="none" stroke="#111" stroke-width="1.8" d="M17,27 L31,44 M31,27 L17,44 M2,44 H46"/></g>
+      <g id="iGlobe"><circle fill="#dceaf8" stroke="#2f6fc0" stroke-width="1.6" cx="24" cy="24" r="19"/><ellipse fill="none" stroke="#2f6fc0" stroke-width="1.6" cx="24" cy="24" rx="8" ry="19"/><path fill="none" stroke="#2f6fc0" stroke-width="1.6" d="M5,24 H43 M8,14 H40 M8,34 H40"/></g>
+      <!-- 업종에 맞게 아이콘을 더 만든다(예: 반도체 웨이퍼, 트럭, 상점). 같은 방식으로 색을 속성에 넣는다 -->
+    </defs>
+    <text class="t3" x="10" y="26">① 원재료 구입처</text><text class="t3" x="360" y="26">② 생산 · {지역}</text><text class="t3" x="710" y="26">③ 판매처</text>
+    <!-- 세로 길이 맞추기: 세 열 모두 위끝 y=46, 아래끝 y=554 (높이 508), 카드 간격 12
+         구입처 카드 n개: h=(508-12×(n-1))/n  → 4개 h=118, y=46/176/306/436 · 3개 h=161.3, y=46/219.3/392.7
+         생산 카드 1개: y=46, h=508
+         판매처 카드 m개: 같은 식 → 3개 h=161.3, y=46/219.3/392.7 · 2개 h=248, y=46/306 -->
+    <!-- 화살표: 카드 세로 가운데(y+h/2)에서 수평 직선. 구입처 → 생산: x=300→356, 생산 → 판매처: x=650→706 -->
+    <g class="ar"><path d="M300,105 H356" marker-end="url(#bmArw)"/><path d="M300,235 H356" marker-end="url(#bmArw)"/><path d="M300,365 H356" marker-end="url(#bmArw)"/><path d="M300,495 H356" marker-end="url(#bmArw)"/>
+      <path d="M650,126.7 H706" marker-end="url(#bmArw)"/><path d="M650,300 H706" marker-end="url(#bmArw)"/><path d="M650,473.3 H706" marker-end="url(#bmArw)"/></g>
+    <!-- 구입처 카드: x=10, w=290 -->
+    <rect class="cd" x="10" y="46" width="290" height="118" rx="6"/><use href="#iGrain" x="22" y="60"/>
+    <text class="t1" x="84" y="74">{품목}</text><text class="t2" x="84" y="96">{매입처}</text><text class="t2" x="84" y="114">…</text>
+    <!-- 생산 카드: class="cdf", x=360, w=290. 수치 줄은 class="t4", 오른쪽 정렬 값은 text-anchor="end" -->
+    <rect class="cdf" x="360" y="46" width="290" height="508" rx="8"/><use href="#iFac" x="473" y="70"/>
+    <!-- 판매처 카드: x=710, w=280, 위 식으로 h와 y를 정한다 (3개면 h=161.3, y=46/219.3/392.7) -->
+  </svg></div>
+  <p class="note">(Source: 사업보고서 II. 사업의 내용, 특수관계자 거래 주석)<sup>…</sup> {공시에 없어 그리지 않은 것}</p>
+
+  <!-- 1-3 지도 -->
+  <div class="mapwrap">
+    <div><svg id="mapKr" role="img" aria-label="…"></svg>
+      <div class="legend"><span><i style="background:var(--map-hq)"></i>본사</span><span><i style="background:var(--map-fac)"></i>소유 공장</span><span><i style="background:var(--map-ovs)"></i>해외 사업장</span></div></div>
+    <div class="insets"><svg id="mapA"></svg><svg id="mapB"></svg></div>
+  </div>
+  <!-- 1-4 -->
+  <div class="pair"><div><div class="unit"><b>…</b><span>(단위: 억원, %)</span></div><div class="cmain"><canvas id="cMain"></canvas></div></div>
+    <div class="side"><h4>…</h4><p><span class="tag">공시</span>…</p><p><span class="tag i">해석</span>…</p></div></div>
+  <!-- 1-6: 경쟁사마다 -->
+  <div class="charts3"><div class="cbox"><h5>A. {회사} ({코드})</h5><div class="cv"><canvas id="cPeerA"></canvas></div>
+    <div class="scroll"><table class="fin mini">…</table></div><p class="note">{사업 설명}</p></div> … </div>
+  <!-- 1-6 시장점유율: 자료가 있을 때만 -->
+  <div class="pair" style="margin-top:14px">
+    <div><div class="unit"><b>국내 시장점유율 ({연도})</b><span>(단위: %)</span></div><div class="cpie"><canvas id="cShareKr"></canvas></div><p class="note">(Source: …)</p></div>
+    <div><div class="unit"><b>해외 시장점유율 ({연도})</b><span>(단위: %)</span></div><div class="cpie"><canvas id="cShareWw"></canvas></div><p class="note">(Source: …)</p></div>
+  </div>
+  <!-- 자료가 없으면 이 블록을 통째로 빼고, 자료가 없다는 문장도 넣지 않는다 -->
+</section>
+
+<section class="ch" id="ch2">
+  <div class="ch-head"><h2><span class="no">Chapter 2</span>재무분석</h2></div>
+  <p class="ch-intro">…</p>
+  <div class="sec"><h3>2-1. 손익계산서</h3></div>
+  <p class="lead">…</p>
+  <div class="callout"><div><strong>3.2%</strong><span>매출 연평균 성장률 (…)</span></div> … 4개 …</div>
+  <div class="pair"><div class="scroll"><div class="unit"><b>손익계산서</b><span>(단위: 억원)</span></div>
+    <table class="fin"><thead><tr><th>구분</th><th>2021</th>…</tr></thead><tbody>
+      <tr class="sub"><td>매출액</td>…</tr><tr class="pct"><td>전년 대비</td>…</tr><tr>…</tr>
+      <tr class="sub"><td>영업이익</td>…</tr><tr class="ind"><td>EBITDA</td>…</tr><tr>…</tr><tr class="tot"><td>당기순이익</td>…</tr>
+    </tbody></table>
+    <table class="fin" style="margin-top:18px"><!-- 표 2: 이익률·비용률. 제목 없이 바로 붙인다 --></table></div>
+    <div class="side">…</div></div>
+  <h4 class="sub">① 매출 대비 비용 구성</h4>
+  <div class="pair"><div><div class="cmid"><canvas id="cCost"></canvas></div>…</div><div class="side">…</div></div>
+  <!-- ② ③, 2-2, 2-3, 2-4 같은 방식 -->
+  <!-- 음수는 괄호와 class="neg": <td class="neg">(90.0)</td> -->
+  <!-- 강조 행: class="hl", 비중 행(손익만): class="pct", 들여쓰기: class="ind" -->
+</section>
+
+<section class="ch" id="ch3">
+  <div class="ch-head"><h2><span class="no">Chapter 3</span>주요이슈</h2></div>
+  <p style="margin-top:16px">…</p>
+  <div class="media"><b>지정 매체 (22곳)</b> … <br>…접근 실패·인용 매체…</div>
+  <div class="sec"><h3>3-1. …</h3></div><p class="lead">…</p>
+  <div class="news"><div class="meta">{매체} · {YYYY.MM.DD}<sup><a href="#f6">6</a></sup></div><h4>{요약 제목}</h4>
+    <div class="scroll"><table class="deal"><tr><td>매도자</td><td>…</td><td>매수자</td><td>…</td></tr>
+    <tr><td>매각대상</td><td>…</td><td>가격</td><td>…</td></tr><tr><td>상태</td><td colspan="3">…</td></tr></table></div>
+    <p>…</p></div>
+  <!-- 3-4 법률: <div class="stack"><div>표</div><div class="side">경로</div></div> -->
+</section>
+
+<div class="fn" id="sources"><b>출처</b><ol><li id="f1">…</li>…</ol></div>
+</div></main>
+<footer><div class="wrap"><span>기업재무분석 리포트 · {회사명} · {기준}재무제표 기준</span><span>공시자료 정리이며 투자 권유가 아니다.</span></div></footer>
+<!-- assets/report-script.html 전체를 여기에 넣는다 -->

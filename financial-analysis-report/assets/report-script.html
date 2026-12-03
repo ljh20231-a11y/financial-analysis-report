@@ -1,0 +1,204 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>const WORLD=/* world-atlas countries JSON 인라인 */null;</script>
+<script>
+const DATA={
+  /* 1-1: 주간 종가. labels는 "YY.MM.DD", 3년치 */
+  price:{labels:[],close:[],min:2000,max:9000,step:1000},
+  /* 1-4: 최근 3년. opmRange는 [최솟값, 최댓값], 5의 배수 */
+  main:{id:"cMain",years:["2023","2024","2025"],sales:[],op:[],ni:[],opm:[],opmRange:[0,20]},
+  /* 1-6: 세 회사 모두 같은 opmRange */
+  peers:[{id:"cPeerA",years:[],sales:[],op:[],ni:[],opm:[]},{id:"cPeerB"},{id:"cPeerC"}],
+  peerRange:[-5,20],
+  /* 1-6 점유율: 자료가 없으면 null. items 순서 = 대상회사(me:true), 경쟁사 1~3, 기타 */
+  share:{kr:null /* {id:"cShareKr",items:[{label:"{회사}",v:0,me:true},{label:"",v:0},{label:"",v:0},{label:"",v:0},{label:"기타",v:0}]} */, ww:null},
+  /* 2-1 ①: 매출 대비 % */
+  cost:{years:["2021","2022","2023","2024","2025"],series:[
+    {label:"원재료 사용액",data:[],color:"--s1"},{label:"매출총이익률",data:[],color:"--s2"},
+    {label:"상품 매입원가",data:[],color:"--s3"},{label:"인건비",data:[],color:"--s4",dash:[5,4]},
+    {label:"판매·지급수수료",data:[],color:"--s5",dash:[2,3]}],max:55},
+  /* 2-2 ①: 누적 막대(억원) + 총차입금 */
+  asset:{years:["2021","2022","2023","2024","2025"],stacks:[
+    {label:"현금",data:[],color:"--s6"},{label:"매출채권·재고",data:[],color:"--s5"},
+    {label:"기타유동",data:[],color:"--s4"},{label:"유형자산",data:[],color:"--s1"},
+    {label:"{비중 1위 계정}",data:[],color:"--s2"},{label:"기타비유동",data:[],color:"--s3"}],debt:[]},
+  /* 2-3 ①: [라벨, 금액, "t"(합계 막대면)] */
+  bridge:[["기초현금 (YYYY.1)",0,"t"],["영업활동",0],["설비투자(순)",0],["종속·관계기업투자",0],["단기금융상품·투자자산",0],["대여금 회수(순)",0],["기타 투자",0],["배당금 지급",0],["차입 등(순)",0],["기말현금 (YYYY.12)",0,"t"]],
+  /* 1-3: 지도 패널. bbox=[[서경,남위],[동경,북위]], focus=ISO 숫자코드(한국 "410", 미국 "840") */
+  maps:[{svg:"mapKr",bbox:[[125.0,33.0],[130.0,38.7]],focus:["410"],w:420,h:520,pts:[
+    {lon:127.03,lat:37.50,t:"본사 (…)",c:"--map-hq",r:6,dx:9,dy:-4}]}]
+};
+(function(){
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const leg=()=>({labels:{color:css("--muted"),boxWidth:10,font:{size:11}}});
+const fmt=v=>v.toLocaleString("ko-KR",{maximumFractionDigits:1});
+/* 영업이익률 선의 점 위에 값 표시 (흰 테두리). 선이 도착한 점에만 표시한다 */
+const opmLabels={id:"opmLabels",afterDatasetsDraw(ch){const g=ch.ctx;
+  ch.data.datasets.forEach((d,i)=>{if(d.yAxisID!=="y1")return;ch.getDatasetMeta(i).data.forEach((p,j)=>{if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||(ch.$opmX!=null&&p.x>ch.$opmX-2))return;const t=d.data[j].toFixed(1)+"%";
+    g.save();g.font="700 12px "+css("--f-body");g.textAlign="center";g.textBaseline="bottom";g.lineWidth=4;g.lineJoin="round";
+    g.strokeStyle=css("--bg");g.strokeText(t,p.x,p.y-7);g.fillStyle=css("--c-opm");g.fillText(t,p.x,p.y-7);g.restore();});});}};
+/* 주가: 첫 주부터 마지막 종가까지 선이 차례로 그려지고(움직이는 끝점 표시), 마지막 종가에 도착하면 종가 라벨을 띄우고 멈춘다.
+   차트가 화면에 들어올 때 시작한다. 동작 줄이기 설정이면 애니메이션 없이 바로 그린다 */
+function price(p){
+  const el=document.getElementById("cPx");if(!el||!p.close.length)return;
+  const n=p.close.length,still=matchMedia("(prefers-reduced-motion:reduce)").matches,dur=p.duration||4500,step=dur/n;
+  let done=still;
+  const head={id:"pxHead",afterDatasetsDraw(ch){const pts=ch.getDatasetMeta(0).data;let k=-1;
+    for(let i=pts.length-1;i>=0;i--){if(Number.isFinite(pts[i].x)&&Number.isFinite(pts[i].y)){k=i;break;}}
+    if(k<0)return;const pt=pts[k],g=ch.ctx;
+    g.save();g.beginPath();g.arc(pt.x,pt.y,done?5:4,0,Math.PI*2);g.fillStyle=css("--accent");g.fill();g.lineWidth=2;g.strokeStyle=css("--bg");g.stroke();
+    if(done){const t=p.close[n-1].toLocaleString("ko-KR")+"원";g.font="700 13px "+css("--f-body");g.textAlign="right";g.textBaseline="bottom";
+      g.lineWidth=4;g.lineJoin="round";g.strokeText(t,pt.x-8,pt.y-8);g.fillStyle=css("--ink");g.fillText(t,pt.x-8,pt.y-8);}
+    g.restore();}};
+  const prevY=c=>c.index===0?c.chart.scales.y.getPixelForValue(p.close[0]):c.chart.getDatasetMeta(c.datasetIndex).data[c.index-1].getProps(["y"],true).y;
+  const animation=still?false:{
+    onComplete(a){if(!done){done=true;a.chart.draw();}},
+    x:{type:"number",easing:"linear",duration:step,from:NaN,delay(c){if(c.type!=="data"||c.xStarted)return 0;c.xStarted=true;return c.index*step;}},
+    y:{type:"number",easing:"linear",duration:step,from:prevY,delay(c){if(c.type!=="data"||c.yStarted)return 0;c.yStarted=true;return c.index*step;}}};
+  const make=()=>new Chart(el,{type:"line",data:{labels:p.labels,datasets:[{data:p.close,borderColor:css("--accent"),borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0}]},
+   options:{maintainAspectRatio:false,animation,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{title:x=>"20"+x[0].label+" 주",label:x=>`종가 ${x.raw.toLocaleString("ko-KR")}원`}}},
+    layout:{padding:{top:22,right:8}},
+    scales:{x:{ticks:{color:css("--muted"),maxRotation:0,autoSkip:false,callback:function(v){const l=this.getLabelForValue(v);return /^\d\d\.(01|07)\.0[1-7]$/.test(l)?"20"+l.slice(0,5):""}},grid:{display:false}},
+      y:{min:p.min,max:p.max,ticks:{stepSize:p.step,color:css("--muted"),callback:v=>v.toLocaleString("ko-KR")},grid:{color:css("--rule")},title:{display:true,text:"원",color:css("--muted")}}}},
+   plugins:[head]});
+  if(still||!("IntersectionObserver" in window)){make();return;}
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();make();}},{threshold:.35});io.observe(el);
+}
+/* 애니메이션 공통: 차트가 화면에 들어올 때 시작한다. 동작 줄이기 설정이면 애니메이션 없이 바로 그린다 */
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function onView(el,fn){if(still||!("IntersectionObserver" in window)){fn();return;}
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();fn();}},{threshold:.35});io.observe(el);}
+const ease=t=>1-Math.pow(1-t,3);
+/* 3D 파이: 대상회사 조각부터 경쟁사, 기타 순으로 각 조각이 0에서 점유율만큼 차례로 늘어나고, 다 그려진 조각에 라벨을 단다.
+   pie3d는 애니메이션이 끝나면 완료되는 Promise를 돌려준다. 파이가 여러 개면 pieQueue가 앞 파이가 끝난 뒤 다음 파이를 시작한다 */
+function pie3d(s){return new Promise(done=>{
+  if(!s){done();return;}const el=document.getElementById(s.id);if(!el){done();return;}
+  const box=el.parentElement,W=box.clientWidth,H=box.clientHeight,dpr=window.devicePixelRatio||1;
+  el.width=W*dpr;el.height=H*dpr;el.style.width=W+"px";el.style.height=H+"px";const g=el.getContext("2d");g.scale(dpr,dpr);
+  const pal=["--accent","--s1","--s3","--s4","--s6"].map(css),dark=c=>{const n=parseInt(c.slice(1),16),f=.72;return`rgb(${(n>>16)*f|0},${(n>>8&255)*f|0},${(n&255)*f|0})`};
+  const tot=s.items.reduce((a,b)=>a+b.v,0),rx=Math.min(W*.28,150,H-70),ry=rx*.5,depth=Math.max(10,rx*.14),cx=W/2,cy=(H-depth)/2;
+  let a0=-Math.PI/2;const segs=s.items.map((it,i)=>{const a1=a0+it.v/tot*Math.PI*2,m=(a0+a1)/2,o=it.me?10:0;const sg={it,a0,a1,m,c:pal[i],dx:Math.cos(m)*o,dy:Math.sin(m)*o*.5};a0=a1;return sg;});
+  const n=segs.length,per=s.per||650;
+  function draw(prog){
+    g.clearRect(0,0,W,H);
+    const vis=segs.map((sg,i)=>{const f=Math.max(0,Math.min(1,prog-i));return f>0?Object.assign({},sg,{a1:sg.a0+(sg.a1-sg.a0)*ease(f),f}):null;}).filter(Boolean);
+    for(let z=depth;z>0;z--)vis.forEach(sg=>{g.beginPath();g.moveTo(cx+sg.dx,cy+sg.dy+z);g.ellipse(cx+sg.dx,cy+sg.dy+z,rx,ry,0,sg.a0,sg.a1);g.closePath();g.fillStyle=dark(sg.c);g.fill();});
+    vis.forEach(sg=>{g.beginPath();g.moveTo(cx+sg.dx,cy+sg.dy);g.ellipse(cx+sg.dx,cy+sg.dy,rx,ry,0,sg.a0,sg.a1);g.closePath();g.fillStyle=sg.c;g.fill();g.strokeStyle=css("--bg");g.lineWidth=1.5;g.stroke();});
+    vis.forEach(sg=>{if(sg.f<1)return;
+      const lx=cx+sg.dx+Math.cos(sg.m)*(rx+18),ly=cy+sg.dy+Math.sin(sg.m)*(ry+16)+(Math.sin(sg.m)>0?depth:0);
+      g.font=(sg.it.me?"700 ":"500 ")+"12px "+css("--f-body");g.fillStyle=css("--ink");g.textAlign=Math.cos(sg.m)>=0?"left":"right";g.textBaseline="middle";
+      g.fillText(`${sg.it.label} ${sg.it.v.toFixed(1)}%`,lx,ly);});
+  }
+  if(still){draw(n);done();return;}
+  draw(0);let t0=null;const tick=t=>{if(t0===null)t0=t;const prog=(t-t0)/per;draw(Math.min(prog,n));if(prog<n)requestAnimationFrame(tick);else done();};
+  requestAnimationFrame(tick);
+});}
+function pieQueue(list){const items=list.filter(s=>s&&document.getElementById(s.id));if(!items.length)return;
+  onView(document.getElementById(items[0].id).parentElement,async()=>{for(const s of items)await pie3d(s);});}
+/* 1-4·1-6 복합 차트: 막대가 올라온 뒤 영업이익률 선이 첫 해부터 마지막 해까지 연도 순으로 이어지며 그려지고, 도착한 점마다 값을 표시한다.
+   선은 왼쪽부터 잘라 보이는 폭(ch.$opmX)을 시간에 따라 넓혀서 그린다 */
+const opmReveal={id:"opmReveal",
+  beforeDatasetDraw(ch,a){if(ch.$opmX==null||ch.data.datasets[a.index].yAxisID!=="y1")return;const g=ch.ctx;g.save();g.beginPath();g.rect(0,0,ch.$opmX,ch.height);g.clip();},
+  afterDatasetDraw(ch,a){if(ch.$opmX==null||ch.data.datasets[a.index].yAxisID!=="y1")return;ch.ctx.restore();}};
+function combo(o,range){
+  const el=document.getElementById(o.id);if(!el||!o.sales)return;
+  const per=650,lead=700;
+  onView(el,()=>{const ch=new Chart(el,{data:{labels:o.years,datasets:[
+    {type:"bar",label:"매출액",data:o.sales,backgroundColor:css("--c-sales"),yAxisID:"y",order:2},
+    {type:"bar",label:"영업이익",data:o.op,backgroundColor:css("--c-op"),yAxisID:"y",order:2},
+    {type:"bar",label:"당기순이익",data:o.ni,backgroundColor:css("--c-ni"),yAxisID:"y",order:2},
+    {type:"line",label:"영업이익률(%)",data:o.opm,borderColor:css("--c-opm"),backgroundColor:css("--c-opm"),borderWidth:2.5,tension:0,pointRadius:4,yAxisID:"y1",order:1}]},
+   options:{maintainAspectRatio:false,animation:still?false:{duration:700},interaction:{mode:"index",intersect:false},
+    plugins:{legend:leg(),tooltip:{callbacks:{label:x=>x.dataset.yAxisID==="y1"?`${x.dataset.label}: ${x.raw.toFixed(1)}%`:`${x.dataset.label}: ${fmt(x.raw)}억원`}}},
+    scales:{x:{ticks:{color:css("--muted")},grid:{display:false}},
+      y:{ticks:{color:css("--muted"),callback:fmt},grid:{color:css("--rule")},title:{display:true,text:"억원",color:css("--muted")}},
+      y1:{position:"right",min:range[0],max:range[1],ticks:{stepSize:range[2]||5,color:css("--c-opm"),callback:v=>v+"%"},grid:{display:false},title:{display:true,text:"영업이익률",color:css("--c-opm")}}},
+    layout:{padding:{top:8}}},
+   plugins:[opmReveal,opmLabels]});
+   if(still)return;
+   const li=3,last=o.opm.length-1;ch.$opmX=0;let t0=null;
+   const tick=t=>{if(t0===null)t0=t;const p=ch.getDatasetMeta(li).data,k=(t-t0-lead)/per;
+     if(k>=last){ch.$opmX=null;ch.draw();return;}
+     if(k<0)ch.$opmX=0;else{const i=Math.floor(k),f=ease(k-i);ch.$opmX=p[i].x+(p[i+1].x-p[i].x)*f+6;}
+     ch.draw();requestAnimationFrame(tick);};
+   requestAnimationFrame(tick);});
+}
+function costMix(c){
+  const el=document.getElementById("cCost");if(!el)return;
+  new Chart(el,{type:"line",data:{labels:c.years,datasets:c.series.map(s=>({label:s.label,data:s.data,borderColor:css(s.color),backgroundColor:css(s.color),borderWidth:2.2,pointRadius:3.5,tension:0,borderDash:s.dash||[]}))},
+   options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:leg(),tooltip:{callbacks:{label:x=>`${x.dataset.label}: ${x.raw.toFixed(1)}%`}}},
+    scales:{x:{ticks:{color:css("--muted")},grid:{display:false}},y:{min:0,max:c.max,ticks:{stepSize:10,color:css("--muted"),callback:v=>v+"%"},grid:{color:css("--rule")},title:{display:true,text:"매출액 대비",color:css("--muted")}}}}});
+}
+/* 2-2 ① 자산 구성: 연도 순으로 누적 막대가 0에서 올라가고, 막대 위 자산총계 값이 함께 0부터 늘어난다. 총차입금 선도 같은 연도 순서로 나타난다 */
+function assetMix(a){
+  const el=document.getElementById("cAsset");if(!el)return;
+  const per=450,dur=650,k=a.stacks.length,tot=a.years.map((_,i)=>a.stacks.reduce((s,x)=>s+(x.data[i]||0),0));
+  const ds=a.stacks.map(s=>({type:"bar",label:s.label,data:s.data,backgroundColor:css(s.color),stack:"a",order:2}));
+  ds.push({type:"line",label:"총차입금",data:a.debt,borderColor:css("--neg"),backgroundColor:css("--neg"),borderWidth:2.5,pointRadius:4,order:1});
+  const totals={id:"assetTotals",afterDatasetsDraw(ch){const g=ch.ctx,top=ch.getDatasetMeta(k-1).data,b=ch.scales.y.getPixelForValue(0);
+    top.forEach((p,i)=>{if(!p||!Number.isFinite(p.y))return;const f=ch.scales.y.getPixelForValue(tot[i]),r=Math.max(0,Math.min(1,(b-p.y)/(b-f)));if(r<=0)return;
+      const t=fmt(Math.round(tot[i]*r));g.save();g.font="700 11px "+css("--f-body");g.textAlign="center";g.textBaseline="bottom";g.lineWidth=4;g.lineJoin="round";
+      g.strokeStyle=css("--bg");g.strokeText(t,p.x,p.y-4);g.fillStyle=css("--ink");g.fillText(t,p.x,p.y-4);g.restore();});}};
+  onView(el,()=>new Chart(el,{data:{labels:a.years,datasets:ds},options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+    animation:still?false:{duration:dur,easing:"easeOutCubic",delay(c){return c.type==="data"&&c.mode==="default"?c.dataIndex*per+(c.datasetIndex<k?c.datasetIndex*40:dur):0;}},
+    layout:{padding:{top:18}},
+    plugins:{legend:leg(),tooltip:{callbacks:{label:x=>`${x.dataset.label}: ${fmt(x.raw)}억원`}}},
+    scales:{x:{stacked:true,ticks:{color:css("--muted")},grid:{display:false}},y:{stacked:true,ticks:{color:css("--muted"),callback:fmt},grid:{color:css("--rule")},title:{display:true,text:"억원",color:css("--muted")}}}},
+    plugins:[totals]}));
+}
+/* 2-3 ① 현금 브리지: 기초현금 → 영업활동 → 투자 항목 → 배당 → 차입 등(순) → 기말현금 순으로 막대가 하나씩 늘어나거나 줄어들고,
+   다 그려진 막대에 금액을 표시한다. 기말현금 막대까지 그린 뒤 멈춘다 */
+function bridge(steps){
+  const el=document.getElementById("cBridge");if(!el)return;
+  let run=0;const lab=[],fin=[],col=[],raw=[];
+  steps.forEach(([l,v,t])=>{lab.push(l);raw.push(v);if(t){fin.push([0,v]);run=v;col.push(css("--s6"));}else{fin.push([run,run+v]);run+=v;col.push(v>=0?css("--s4"):css("--s2"));}});
+  const ends=fin.flat().concat(0),lo=Math.min(...ends),hi=Math.max(...ends),st=Math.pow(10,Math.floor(Math.log10((hi-lo)/5||1)));
+  const xmin=Math.floor(lo/st)*st,xmax=Math.ceil((hi+(hi-lo)*.14)/st)*st,per=520;
+  let shown=still?fin.length:0;const cur=still?fin.map(d=>d.slice()):fin.map(d=>[d[0],d[0]]);
+  const vals={id:"bridgeVals",afterDatasetsDraw(ch){const g=ch.ctx;ch.getDatasetMeta(0).data.forEach((p,i)=>{if(i>=shown)return;
+    const r=Math.max(p.x,p.base),t=(raw[i]>0&&i>0&&i<fin.length-1?"+":"")+fmt(raw[i]);g.save();g.font=(i===fin.length-1?"700 ":"500 ")+"11.5px "+css("--f-body");
+    g.textBaseline="middle";g.fillStyle=css("--ink");g.textAlign="left";g.fillText(t,r+6,p.y);g.restore();});}};
+  onView(el,()=>{const ch=new Chart(el,{type:"bar",data:{labels:lab,datasets:[{data:cur,backgroundColor:col,borderSkipped:false}]},
+    options:{indexAxis:"y",maintainAspectRatio:false,animation:still?false:{duration:per-60,easing:"easeOutCubic"},plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>`${fmt(raw[x.dataIndex])}억원`}}},
+     scales:{x:{min:xmin,max:xmax,ticks:{color:css("--muted"),callback:fmt},grid:{color:css("--rule")},title:{display:true,text:"누적 현금 (억원)",color:css("--muted")}},y:{ticks:{color:css("--ink"),font:{size:12}},grid:{display:false}}}},
+    plugins:[vals]});
+    if(still)return;let i=0;
+    const next=()=>{shown=i;if(i>=fin.length){ch.draw();return;}cur[i]=fin[i].slice();i++;ch.update();setTimeout(next,per+80);};
+    setTimeout(next,300);});
+}
+/* list[0]=왼쪽 국내 지도, list[1..]=오른쪽 해외 지도(.insets 안).
+   해외 지도들의 세로 합(테두리 1px·간격 포함)이 국내 지도 세로 길이와 같도록 h를 다시 계산한다 */
+function insetHeights(list){
+  const kr=document.getElementById(list[0].svg),ins=document.querySelector(".insets"),rest=list.slice(1);
+  if(!rest.length||!kr||!ins||matchMedia("(max-width:900px)").matches)return rest.map(m=>m.h);
+  const n=rest.length,gap=parseFloat(getComputedStyle(ins).rowGap)||0,H=kr.getBoundingClientRect().height;
+  const avail=H-2*n-gap*(n-1),sum=rest.reduce((a,m)=>a+m.h,0),Rw=ins.clientWidth-2;
+  return rest.map(m=>Math.max(120,m.w*(avail*m.h/sum)/Rw));
+}
+function drawMaps(list){
+  if(!WORLD||!window.d3||!window.topojson)return;
+  const fc=topojson.feature(WORLD,WORLD.objects.countries);
+  list.forEach((m0,i)=>{
+    const m=Object.assign({},m0);
+    if(i===1){const hs=insetHeights(list);list.slice(1).forEach((x,j)=>x._h=hs[j]);}
+    if(i>0&&m0._h)m.h=m0._h;
+    const svg=d3.select("#"+m.svg).attr("viewBox",`0 0 ${m.w} ${m.h}`);svg.selectAll("*").remove();
+    const proj=d3.geoMercator().fitExtent([[10,10],[m.w-10,m.h-10]],{type:"MultiPoint",coordinates:m.bbox});
+    svg.append("g").selectAll("path").data(fc.features).join("path").attr("d",d3.geoPath(proj))
+      .attr("fill",d=>m.focus.includes(d.id)?css("--map-focus"):css("--map-land")).attr("stroke",css("--map-border")).attr("stroke-width",.6);
+    m.pts.forEach(p=>{const [x,y]=proj([p.lon,p.lat]);
+      svg.append("circle").attr("cx",x).attr("cy",y).attr("r",p.r||5).attr("fill",css(p.c)).attr("stroke","#fff").attr("stroke-width",2);
+      svg.append("text").attr("x",x+(p.dx||8)).attr("y",y+(p.dy||4)).attr("font-size",p.fs||11).attr("font-weight",700).attr("fill",css("--map-label"))
+        .attr("text-anchor",p.anchor||"start").attr("paint-order","stroke").attr("stroke","#fff").attr("stroke-width",3).attr("stroke-linejoin","round")
+        .attr("font-family","Noto Sans KR, sans-serif").text(p.t);});
+  });
+}
+price(DATA.price);
+combo(DATA.main,DATA.main.opmRange);
+DATA.peers.forEach(p=>combo(p,DATA.peerRange));
+pieQueue([DATA.share.kr,DATA.share.ww]);
+costMix(DATA.cost);assetMix(DATA.asset);bridge(DATA.bridge);drawMaps(DATA.maps);
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>drawMaps(DATA.maps),150);});
+})();
+</script>
